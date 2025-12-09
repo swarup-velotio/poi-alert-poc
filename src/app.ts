@@ -1,5 +1,6 @@
 import express, { Application } from 'express';
 import swaggerUi from 'swagger-ui-express';
+import path from 'path';
 import { InMemoryPOIRepository } from './repositories/InMemoryPOIRepository';
 import { InMemorySnapshotRepository } from './repositories/InMemorySnapshotRepository';
 import { DeltaDetectionService } from './services/DeltaDetectionService';
@@ -58,6 +59,10 @@ export class App {
     this.app.use(express.json());
     this.app.use(express.urlencoded({ extended: true }));
 
+    // Serve static files from public directory
+    const publicPath = path.join(__dirname, '../public');
+    this.app.use(express.static(publicPath));
+
     // Request logging
     this.app.use((req, _res, next) => {
       logger.info(`${req.method} ${req.path}`);
@@ -78,11 +83,6 @@ export class App {
     // API routes
     const apiRouter = createRoutes(poiController, healthController);
     this.app.use('/api', apiRouter);
-
-    // Redirect root to Swagger docs
-    this.app.get('/', (_req, res) => {
-      res.redirect('/api-docs');
-    });
   }
 
   public startScheduler(): void {
@@ -96,6 +96,7 @@ export class App {
   public listen(port: number = config.port): void {
     this.app.listen(port, () => {
       logger.info(`🚀 POI Alert Service running on port ${port}`);
+      logger.info(`🌐 Web UI: http://localhost:${port}/`);
       logger.info(`📚 API Documentation: http://localhost:${port}/api-docs`);
       logger.info(`🔍 Health Check: http://localhost:${port}/api/health`);
       logger.info(`Default refresh frequency: ${config.defaultRefreshFrequencyMinutes} minutes`);

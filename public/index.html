@@ -1,0 +1,170 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>POI Alert System - Test UI</title>
+    <link rel="stylesheet" href="/styles.css">
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>🎯 POI Alert System</h1>
+            <p class="subtitle">Monitor people of interest and get notified when their data changes</p>
+            <div class="header-actions">
+                <button onclick="checkHealth()" class="btn btn-secondary" title="Check system health and scheduler status">
+                    <span class="icon">🏥</span> Health Check
+                </button>
+                <a href="/api-docs" target="_blank" class="btn btn-secondary" title="View API documentation">
+                    <span class="icon">📚</span> API Docs
+                </a>
+            </div>
+        </header>
+
+        <!-- Health Status -->
+        <div id="healthStatus" class="card hidden">
+            <h3>System Health</h3>
+            <div id="healthContent"></div>
+        </div>
+
+        <!-- Add POI Section -->
+        <div class="card">
+            <h2>➕ Add New POI</h2>
+            <p class="card-description">Register a person to monitor. System will periodically check for changes and send alerts.</p>
+            
+            <form id="addPoiForm" onsubmit="addPOI(event)">
+                <div class="form-section">
+                    <h3>Step 1: Identify the Person</h3>
+                    <p class="hint">⚠️ Provide at least one identifier below</p>
+                    
+                    <div class="form-group">
+                        <label for="email">
+                            📧 Email Address
+                            <span class="optional-badge">Example: john.doe@company.com</span>
+                        </label>
+                        <input type="email" id="email" placeholder="e.g., sarah.johnson@techcorp.com">
+                    </div>
+                    
+                    <div class="form-group">
+                        <label for="linkedinUrl">
+                            🔗 LinkedIn Profile URL
+                            <span class="optional-badge">Example: https://linkedin.com/in/username</span>
+                        </label>
+                        <input type="url" id="linkedinUrl" placeholder="e.g., https://linkedin.com/in/sarahjohnson">
+                    </div>
+                    
+                    <div class="form-group">
+                        <label for="personId">
+                            🆔 Person ID
+                            <span class="optional-badge">Example: 12345</span>
+                        </label>
+                        <input type="text" id="personId" placeholder="e.g., EMP-2024-001">
+                    </div>
+                </div>
+
+                <div class="form-section">
+                    <h3>Step 2: Configure Monitoring (Optional)</h3>
+                    <p class="hint">💡 Leave empty to use smart defaults</p>
+                    
+                    <div class="form-group">
+                        <label for="frequency">
+                            ⏱️ Check for Changes Every
+                            <span class="optional-badge">How often to refresh data</span>
+                        </label>
+                        <div class="input-with-unit">
+                            <input type="number" id="frequency" placeholder="60" min="1">
+                            <span class="unit">minutes</span>
+                        </div>
+                        <span class="hint">✓ Default: 60 minutes (1 hour) | Try: 1 for testing, 30 for frequent updates</span>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label>
+                            🔔 Send Alerts Via
+                            <span class="optional-badge">Choose where to get notified</span>
+                        </label>
+                        <div class="checkbox-group">
+                            <label class="checkbox" title="Receive email notifications when changes are detected">
+                                <input type="checkbox" name="channels" value="email" checked>
+                                <span>📧 Email Notifications</span>
+                            </label>
+                            <label class="checkbox" title="Receive Slack messages when changes are detected">
+                                <input type="checkbox" name="channels" value="slack" checked>
+                                <span>💬 Slack Messages</span>
+                            </label>
+                            <label class="checkbox" title="Trigger data enrichment pipeline when changes are detected">
+                                <input type="checkbox" name="channels" value="enrichment">
+                                <span>🔄 Data Enrichment</span>
+                            </label>
+                        </div>
+                        <span class="hint">✓ Email & Slack are selected by default</span>
+                    </div>
+                </div>
+
+                <button type="submit" class="btn btn-primary btn-large">
+                    <span class="icon">➕</span> Add POI & Start Monitoring
+                </button>
+            </form>
+        </div>
+
+        <!-- POI List Section -->
+        <div class="card">
+            <div class="card-header">
+                <h2>📋 Your Monitored People</h2>
+                <button onclick="loadPOIs()" class="btn btn-secondary btn-sm" title="Reload the list of POIs">
+                    <span class="icon">🔄</span> Refresh List
+                </button>
+            </div>
+            <p class="card-description">All registered POIs automatically refresh based on their schedule. Click buttons below to view details or trigger manual refresh.</p>
+            <div id="poiList" class="poi-list">
+                <div class="empty-state">
+                    <div class="empty-icon">📭</div>
+                    <h3>No POIs Yet</h3>
+                    <p>Add your first person above to start monitoring!</p>
+                    <div class="empty-hint">
+                        <strong>Quick Start:</strong>
+                        <ol>
+                            <li>Enter an email, LinkedIn URL, or ID above</li>
+                            <li>Click "Add POI"</li>
+                            <li>Your first monitored person will appear here</li>
+                        </ol>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Response Section -->
+        <div id="responseCard" class="card hidden">
+            <div class="card-header">
+                <h2>📤 API Response</h2>
+                <button onclick="document.getElementById('responseCard').classList.add('hidden')" class="btn btn-secondary btn-sm">
+                    <span class="icon">✕</span> Hide
+                </button>
+            </div>
+            <p class="hint">Full JSON response from the server (for debugging)</p>
+            <pre id="responseContent"></pre>
+        </div>
+    </div>
+
+    <!-- POI Detail Modal -->
+    <div id="poiModal" class="modal hidden">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2>POI Details</h2>
+                <button onclick="closeModal()" class="close-btn">&times;</button>
+            </div>
+            <div id="poiModalContent"></div>
+        </div>
+    </div>
+
+    <!-- Toast Notifications -->
+    <div id="toastContainer"></div>
+
+    <footer>
+        <p>POI Alert System v1.0.0 | <a href="https://github.com" target="_blank">Documentation</a></p>
+    </footer>
+
+    <script src="/app.js"></script>
+</body>
+</html>
+

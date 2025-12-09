@@ -98,8 +98,9 @@ npm run dev
 ```
 
 The server will start at:
+- **Web UI**: http://localhost:3000/ (Interactive testing interface)
+- **Swagger UI**: http://localhost:3000/api-docs (API documentation)
 - **API**: http://localhost:3000/api
-- **Swagger UI**: http://localhost:3000/api-docs
 - **Health Check**: http://localhost:3000/api/health
 
 ### Production Mode
@@ -122,15 +123,34 @@ npm run test:watch
 npm run test:coverage
 ```
 
-## API Documentation
+## Testing the POC
 
-### Interactive Documentation (Swagger UI)
+### Option 1: Web UI (Recommended) ⭐
 
-Once the server is running, visit **http://localhost:3000/api-docs** for interactive API documentation where you can:
+Once the server is running, visit **http://localhost:3000/** for an intuitive, self-explanatory web interface:
+
+**Features:**
+- ✅ **Step-by-step guidance** - The UI walks you through adding POIs with inline help
+- ✅ **Example values** - Every input field shows practical examples
+- ✅ **Visual dashboard** - See all your monitored people at a glance
+- ✅ **One-click actions** - Refresh, view details, or update with single clicks
+- ✅ **Real-time feedback** - Toast notifications and action results
+- ✅ **Auto-refresh** - Dashboard updates every 30 seconds automatically
+- ✅ **Mobile-friendly** - Works on desktop, tablet, and mobile
+
+**No documentation needed** - Just open http://localhost:3000/ and follow the on-screen instructions!
+
+### Option 2: Swagger UI
+
+Visit **http://localhost:3000/api-docs** for interactive API documentation where you can:
 - View all endpoints and their schemas
 - Try out API calls directly from the browser
 - See request/response examples
 - Test authentication and validation
+
+### Option 3: Command Line (curl)
+
+See the API Reference section below for curl examples.
 
 ### API Reference
 
