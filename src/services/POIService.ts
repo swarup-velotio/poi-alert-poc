@@ -1,5 +1,5 @@
 import { v4 as uuidv4 } from 'uuid';
-import { POI, PersonIdentifier, POIConfig, Snapshot, ActionResult } from '../types';
+import { POI, PersonIdentifier, POIConfig, Snapshot, ActionResult, Delta } from '../types';
 import { IPOIRepository } from '../repositories/interfaces/IPOIRepository';
 import { ISnapshotRepository } from '../repositories/interfaces/ISnapshotRepository';
 import { DeltaDetectionService } from './DeltaDetectionService';
@@ -122,7 +122,7 @@ export class POIService {
   /**
    * Execute refresh for a POI
    */
-  async refreshPOI(poiId: string): Promise<{ poi: POI; actionResults: ActionResult[] }> {
+  async refreshPOI(poiId: string): Promise<{ poi: POI; actionResults: ActionResult[]; delta: Delta }> {
     const poi = await this.poiRepository.findById(poiId);
     if (!poi) {
       throw new Error(`POI not found: ${poiId}`);
@@ -177,7 +177,8 @@ export class POIService {
 
     return {
       poi: updatedPOI!,
-      actionResults
+      actionResults,
+      delta
     };
   }
 

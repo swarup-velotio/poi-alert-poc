@@ -174,6 +174,9 @@ async function loadPOIs() {
                             <button onclick="viewPOI('${poi.id}')" class="btn btn-secondary btn-sm" title="View full details and update settings">
                                 <span class="icon">👁️</span> View
                             </button>
+                            <button onclick="confirmDeletePOI('${poi.id}', '${identifierText.replace(/'/g, "\\'")}')" class="btn btn-danger btn-sm" title="Stop monitoring and remove this POI">
+                                <span class="icon">🗑️</span> Remove
+                            </button>
                         </div>
                     </div>
                     <div class="poi-meta">
@@ -301,6 +304,9 @@ async function viewPOI(id) {
                     <span class="icon">🔄</span> Check for Changes Now
                 </button>
                 <button onclick="closeModal()" class="btn btn-secondary">Close</button>
+                <button onclick="confirmDeletePOI('${poi.id}', '${identifierText.replace(/'/g, "\\'")}'); closeModal();" class="btn btn-danger" title="Stop monitoring and delete this POI">
+                    <span class="icon">🗑️</span> Remove POI
+                </button>
             </div>
             <div style="margin-top: 1rem; padding: 1rem; background: rgba(59, 130, 246, 0.05); border-left: 3px solid var(--primary-color); border-radius: 4px;">
                 <p style="margin: 0; font-size: 0.875rem; color: var(--text-secondary);">
@@ -349,7 +355,7 @@ async function updatePOI(id) {
 }
 
 async function refreshPOI(id) {
-    showToast('Refreshing POI...', 'info');
+    showToast('Checking for changes...', 'info');
     
     try {
         const response = await fetch(`${API_BASE}/pois/${id}/refresh`, {
@@ -359,19 +365,21 @@ async function refreshPOI(id) {
         const data = await response.json();
         
         if (response.ok) {
+            const delta = data.data.delta;
+            const hasChanges = delta.hasChanges;
+            const changeCount = delta.changes.length;
             const actionCount = data.data.actionResults.length;
-            const message = actionCount > 0 
-                ? `Refresh complete! ${actionCount} action(s) triggered.`
-                : 'Refresh complete! No changes detected.';
             
-            showToast(message, 'success');
+            const message = hasChanges
+                ? `Found ${changeCount} change(s)! ${actionCount} alert(s) sent.`
+                : 'No changes detected.';
+            
+            showToast(message, hasChanges ? 'success' : 'info');
             showResponse(data);
             loadPOIs();
             
-            // Show action results in modal if any
-            if (actionCount > 0) {
-                showActionResults(data.data.actionResults);
-            }
+            // Always show results modal (with changes or no changes)
+            showRefreshResults(data.data);
         } else {
             showToast('Failed to refresh POI: ' + data.error, 'error');
             showResponse(data);
@@ -381,30 +389,134 @@ async function refreshPOI(id) {
     }
 }
 
-function showActionResults(results) {
+function showRefreshResults(data) {
+    const { delta, actionResults, poi } = data;
+    const hasChanges = delta.hasChanges;
+    const changes = delta.changes;
+    
     const content = document.getElementById('poiModalContent');
-    content.innerHTML = `
-        <div class="detail-section">
-            <h3>Action Results</h3>
-            <div class="action-results">
-                ${results.map(result => `
-                    <div class="action-result ${result.success ? 'success' : 'error'}">
-                        <span style="flex: 1;">
-                            ${getChannelIcon(result.action)} <strong>${result.action}</strong>: ${result.message}
-                        </span>
-                        <span class="badge ${result.success ? 'badge-success' : 'badge-danger'}">
-                            ${result.success ? '✓ Success' : '✗ Failed'}
-                        </span>
-                    </div>
-                `).join('')}
+    
+    // Build changes section
+    let changesHtml = '';
+    if (hasChanges && changes.length > 0) {
+        changesHtml = `
+            <div class="detail-section">
+                <h3>🔍 Changes Detected (${changes.length})</h3>
+                <div class="changes-list">
+                    ${changes.map(change => {
+                        const isNew = change.oldValue === null || change.oldValue === undefined;
+                        const isDeleted = change.newValue === undefined;
+                        const isModified = !isNew && !isDeleted;
+                        
+                        let changeType = '';
+                        let changeClass = '';
+                        if (isNew) {
+                            changeType = 'NEW';
+                            changeClass = 'change-new';
+                        } else if (isDeleted) {
+                            changeType = 'REMOVED';
+                            changeClass = 'change-deleted';
+                        } else {
+                            changeType = 'CHANGED';
+                            changeClass = 'change-modified';
+                        }
+                        
+                        return `
+                            <div class="change-item ${changeClass}">
+                                <div class="change-header">
+                                    <strong>${change.field}</strong>
+                                    <span class="change-badge">${changeType}</span>
+                                </div>
+                                ${isModified ? `
+                                    <div class="change-comparison">
+                                        <div class="change-before">
+                                            <label>❌ Before</label>
+                                            <div class="value-box old-value">${formatValue(change.oldValue)}</div>
+                                        </div>
+                                        <div class="change-arrow">→</div>
+                                        <div class="change-after">
+                                            <label>✅ After</label>
+                                            <div class="value-box new-value">${formatValue(change.newValue)}</div>
+                                        </div>
+                                    </div>
+                                ` : isNew ? `
+                                    <div class="change-single">
+                                        <label>✨ New Value</label>
+                                        <div class="value-box new-value">${formatValue(change.newValue)}</div>
+                                    </div>
+                                ` : `
+                                    <div class="change-single">
+                                        <label>🗑️ Removed</label>
+                                        <div class="value-box old-value">${formatValue(change.oldValue)}</div>
+                                    </div>
+                                `}
+                            </div>
+                        `;
+                    }).join('')}
+                </div>
             </div>
-        </div>
-        <div style="margin-top: 2rem;">
-            <button onclick="closeModal()" class="btn btn-primary">Close</button>
+        `;
+    } else {
+        changesHtml = `
+            <div class="detail-section">
+                <div class="no-changes">
+                    <div class="no-changes-icon">✅</div>
+                    <h3>No Changes Detected</h3>
+                    <p>All monitored data remains the same since last check.</p>
+                </div>
+            </div>
+        `;
+    }
+    
+    // Build action results section
+    let actionsHtml = '';
+    if (actionResults.length > 0) {
+        actionsHtml = `
+            <div class="detail-section">
+                <h3>🔔 Alerts Sent (${actionResults.length})</h3>
+                <div class="action-results">
+                    ${actionResults.map(result => `
+                        <div class="action-result ${result.success ? 'success' : 'error'}">
+                            <span style="flex: 1;">
+                                ${getChannelIcon(result.action)} <strong>${result.action}</strong>: ${result.message}
+                            </span>
+                            <span class="badge ${result.success ? 'badge-success' : 'badge-danger'}">
+                                ${result.success ? '✓ Sent' : '✗ Failed'}
+                            </span>
+                        </div>
+                    `).join('')}
+                </div>
+            </div>
+        `;
+    }
+    
+    content.innerHTML = `
+        <div class="refresh-results">
+            <div class="results-header">
+                <h2>${hasChanges ? '📊 Changes Found!' : '✨ All Up to Date'}</h2>
+                <p>${hasChanges ? `Detected ${changes.length} change(s) in monitored data` : 'No changes since last check'}</p>
+            </div>
+            
+            ${changesHtml}
+            ${actionsHtml}
+            
+            <div style="margin-top: 2rem; text-align: center;">
+                <button onclick="closeModal()" class="btn btn-primary">Got It</button>
+            </div>
         </div>
     `;
     
     document.getElementById('poiModal').classList.remove('hidden');
+}
+
+function formatValue(value) {
+    if (value === null || value === undefined) {
+        return '<em style="color: var(--text-secondary);">empty</em>';
+    }
+    if (typeof value === 'object') {
+        return JSON.stringify(value);
+    }
+    return String(value);
 }
 
 function closeModal() {
@@ -423,6 +535,34 @@ document.addEventListener('DOMContentLoaded', () => {
     loadPOIs();
     checkHealth();
 });
+
+// Delete POI with confirmation
+async function confirmDeletePOI(id, identifier) {
+    const confirmed = confirm(`Are you sure you want to stop monitoring "${identifier}"?\n\nThis will:\n• Stop all automatic refreshes\n• Remove all saved snapshots\n• Delete this POI permanently\n\nThis action cannot be undone.`);
+    
+    if (!confirmed) {
+        return;
+    }
+    
+    showToast('Removing POI...', 'info');
+    
+    try {
+        const response = await fetch(`${API_BASE}/pois/${id}`, {
+            method: 'DELETE'
+        });
+        
+        if (response.ok) {
+            showToast('POI removed successfully', 'success');
+            loadPOIs();
+            closeModal();
+        } else {
+            const data = await response.json();
+            showToast('Failed to remove POI: ' + data.error, 'error');
+        }
+    } catch (error) {
+        showToast('Error removing POI: ' + error.message, 'error');
+    }
+}
 
 // Auto-refresh POI list every 30 seconds
 setInterval(loadPOIs, 30000);

@@ -156,6 +156,40 @@ const options: swaggerJsdoc.Options = {
             }
           }
         },
+        FieldChange: {
+          type: 'object',
+          properties: {
+            field: {
+              type: 'string',
+              description: 'Name of the changed field',
+              example: 'title'
+            },
+            oldValue: {
+              description: 'Previous value (null for first snapshot)',
+              example: 'Engineer'
+            },
+            newValue: {
+              description: 'New value',
+              example: 'Senior Engineer'
+            }
+          }
+        },
+        Delta: {
+          type: 'object',
+          properties: {
+            hasChanges: {
+              type: 'boolean',
+              description: 'Whether any changes were detected'
+            },
+            changes: {
+              type: 'array',
+              items: {
+                $ref: '#/components/schemas/FieldChange'
+              },
+              description: 'List of field changes'
+            }
+          }
+        },
         RefreshResponse: {
           type: 'object',
           properties: {
@@ -167,6 +201,9 @@ const options: swaggerJsdoc.Options = {
               items: {
                 $ref: '#/components/schemas/ActionResult'
               }
+            },
+            delta: {
+              $ref: '#/components/schemas/Delta'
             }
           }
         },
@@ -269,8 +306,9 @@ const options: swaggerJsdoc.Options = {
         },
         post: {
           tags: ['POIs'],
-          summary: 'Add a new POI',
-          description: 'Register a new Person of Interest for monitoring. At least one identifier (personId, linkedinUrl, or email) must be provided.',
+          summary: 'Add or update a POI (upsert)',
+          description:
+            'Register a new Person of Interest for monitoring. If a POI with the same identifier already exists, the config will be updated (upsert behavior). At least one identifier (personId, linkedinUrl, or email) must be provided.',
           requestBody: {
             required: true,
             content: {
@@ -313,7 +351,7 @@ const options: swaggerJsdoc.Options = {
           },
           responses: {
             '201': {
-              description: 'POI created successfully',
+              description: 'POI created or updated successfully',
               content: {
                 'application/json': {
                   schema: {
@@ -466,6 +504,56 @@ const options: swaggerJsdoc.Options = {
                 'application/json': {
                   schema: {
                     $ref: '#/components/schemas/Error'
+                  }
+                }
+              }
+            },
+            '404': {
+              description: 'POI not found',
+              content: {
+                'application/json': {
+                  schema: {
+                    $ref: '#/components/schemas/Error'
+                  }
+                }
+              }
+            }
+          }
+        },
+        delete: {
+          tags: ['POIs'],
+          summary: 'Delete a POI',
+          description:
+            'Remove a POI from monitoring. This also deletes all associated snapshots.',
+          parameters: [
+            {
+              name: 'id',
+              in: 'path',
+              required: true,
+              description: 'POI unique identifier',
+              schema: {
+                type: 'string',
+                format: 'uuid'
+              }
+            }
+          ],
+          responses: {
+            '200': {
+              description: 'POI deleted successfully',
+              content: {
+                'application/json': {
+                  schema: {
+                    type: 'object',
+                    properties: {
+                      success: {
+                        type: 'boolean',
+                        example: true
+                      },
+                      message: {
+                        type: 'string',
+                        example: 'POI abc-123 deleted'
+                      }
+                    }
                   }
                 }
               }

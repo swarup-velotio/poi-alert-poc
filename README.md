@@ -134,6 +134,7 @@ Once the server is running, visit **http://localhost:3000/** for an intuitive, s
 - ✅ **Example values** - Every input field shows practical examples
 - ✅ **Visual dashboard** - See all your monitored people at a glance
 - ✅ **One-click actions** - Refresh, view details, or update with single clicks
+- ✅ **Detailed change detection** - See exactly what changed with before/after comparison
 - ✅ **Real-time feedback** - Toast notifications and action results
 - ✅ **Auto-refresh** - Dashboard updates every 30 seconds automatically
 - ✅ **Mobile-friendly** - Works on desktop, tablet, and mobile
@@ -155,6 +156,15 @@ See the API Reference section below for curl examples.
 ### API Reference
 
 Base URL: `http://localhost:3000/api`
+
+**Available Endpoints:**
+- `GET /api/health` - Health check
+- `POST /api/pois` - Add new POI
+- `GET /api/pois` - List all POIs
+- `GET /api/pois/:id` - Get specific POI
+- `PATCH /api/pois/:id` - Update POI configuration
+- `POST /api/pois/:id/refresh` - Manual refresh
+- `DELETE /api/pois/:id` - Delete POI
 
 ### Health Check
 
@@ -272,6 +282,25 @@ POST /api/pois/:id/refresh
   }
 }
 ```
+
+### Delete POI
+
+```http
+DELETE /api/pois/:id
+```
+
+**Response:**
+```json
+{
+  "success": true,
+  "message": "POI deleted successfully"
+}
+```
+
+**Note:** This will:
+- Stop all automatic refreshes for this POI
+- Delete all associated snapshots
+- Permanently remove the POI (cannot be undone)
 
 ## How It Works
 

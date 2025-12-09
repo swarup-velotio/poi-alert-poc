@@ -114,7 +114,8 @@ export class POIController {
         success: true,
         data: {
           poi: result.poi,
-          actionResults: result.actionResults
+          actionResults: result.actionResults,
+          delta: result.delta
         }
       });
     } catch (error) {
